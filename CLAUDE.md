@@ -2,7 +2,7 @@
 
 Tableau visuel façon Milanote pour organiser une structure League of Legends : managers, rosters, coachs, try-out.
 Seule dépendance : `lib/supabase-2.121.0.js`, copiée dans le projet.
-Fichiers : `index.html` (tableau), `synchro.js` (synchronisation, sans affichage ni réseau), `partage.js` (relie le tableau à Supabase, import), `curseurs.js` (curseurs et connectés), `connexion.js` (Discord).
+Fichiers : `index.html` (tableau), `synchro.js` (synchronisation, sans affichage ni réseau), `partage.js` (relie le tableau à Supabase, import), `curseurs.js` (curseurs et connectés), `recit.js` (phrases du journal), `journal.js` (panneau du journal), `connexion.js` (Discord).
 Deux modes : sur le site, tableau partagé réservé aux membres ; en double-clic (`file://`, constante `LOCAL`), copie locale dans le `localStorage`, sans réseau.
 Objectif : en faire un site partagé, modifiable à plusieurs en direct. Le plan validé est dans `docs/PLAN.md`.
 
@@ -50,6 +50,11 @@ Objectif : en faire un site partagé, modifiable à plusieurs en direct. Le plan
 - Les membres s'ajoutent depuis le tableau de bord Supabase, pas depuis le site.
 - Installation pas à pas : `docs/GUIDE-SUPABASE.md`. Contrôle sur le vrai projet : `supabase/verifier.sql`.
 - Après toute modification du schéma : `supabase/tests/lancer.sh` (PostgreSQL local temporaire, sans réseau).
+
+## Journal
+- Lecture seule : les lignes sont créées par la base. `recit.js` les regroupe (une action = une entrée) et les met en phrases, sans affichage ni réseau. Après modification : `node tests/recit.test.js`.
+- L'export CSV du journal est voulu. Il ne concerne que l'historique, pas le tableau.
+- Un nouveau champ dans `data` doit avoir sa phrase dans `raconter()`, sinon le journal dit « a fait un changement ».
 
 ## Sécurité
 - Le dépôt sera public. Aucun pseudo réel, aucun secret, aucune clé secrète (`sb_secret_…` ou `service_role`) dedans.

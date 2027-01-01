@@ -1,0 +1,44 @@
+/* Phrases du journal. Lancer : node tests/recit.test.js */
+const assert = require('node:assert'), R = require('../recit.js');
+let id = 0, t = Date.parse('2027-01-01T17:00:00Z');
+const P = (name, team, zone, role = '', x = 0) => ({ name, team, zone, role, x, y: 0 });
+const T = (name, o = {}) => ({ name, emoji: '', color: ['#112233'], assist: false, x: 0, y: 0, ...o });
+const action = (qui, ...ls) => { t += 1000; const groupe = 'g' + id; return ls.map(([type, element, avant, apres]) => ({ id: ++id, quand: new Date(t).toISOString(), qui, qui_pseudo: qui, type, element, avant, apres, groupe, action: !avant ? 'creation' : !apres ? 'suppression' : 'modification' })); };
+const noms = { t1: 'Phoenix', t2: 'Azazel', m1: 'Boss' }, nom = i => noms[i] || 'un élément supprimé';
+const dit = (attendu, ...ls) => { const r = R.raconter(action('A', ...ls), nom); assert.equal(r.texte, attendu); console.log(' ok  ' + attendu); return r; };
+
+dit('a déplacé Joueur1 de Phoenix (Top) vers Azazel (Mid)', ['person', 'p', P('Joueur1', 't1', 'main', 'top'), P('Joueur1', 't2', 'main', 'mid')]);
+dit('a déplacé J du try-out d’Azazel vers Phoenix (Supp)', ['person', 'p', P('J', 't2', 'try'), P('J', 't1', 'main', 'sup')]);
+dit('a déplacé J de Phoenix (Top) vers le try-out de Phoenix', ['person', 'p', P('J', 't1', 'main', 'top'), P('J', 't1', 'try')]);
+dit('a sorti J d’Azazel (Coach)', ['person', 'p', P('J', 't2', 'main', 'coach'), P('J', '', 'free', '', 44)]);
+dit('a placé J dans Phoenix (Assistant)', ['person', 'p', P('J', '', 'free', '', 44), P('J', 't1', 'main', 'assist')], ['team', 't1', T('Hellbound Phoenix'), T('Hellbound Phoenix', { assist: true })]);
+dit('a échangé J1 et J2 : J1 va dans Azazel (Mid), J2 dans Phoenix (Top)', ['person', 'p', P('J1', 't1', 'main', 'top'), P('J1', 't2', 'main', 'mid')], ['person', 'q', P('J2', 't2', 'main', 'mid'), P('J2', 't1', 'main', 'top')]);
+dit('a placé J dans Phoenix (Top)', ['person', 'v', P('', 't1', 'main', 'top'), null], ['person', 'p', P('J', '', 'free'), P('J', 't1', 'main', 'top')], ['link', 'l', { a: 'm1', b: 'p' }, null]);
+const s = dit('a supprimé le roster Phoenix et ses 3 joueurs', ['person', 'a', P('J1', 't1', 'main', 'top'), null], ['person', 'b', P('C', 't1', 'main', 'coach'), null], ['person', 'c', P('E', 't1', 'try', 'mid'), null], ['person', 'd', P('', 't1', 'try'), null], ['team', 't1', T('Hellbound Phoenix'), null], ['link', 'l', { a: 'm1', b: 't1' }, null]);
+assert.equal(s.detail, 'Top : J1\nCoach : C\nTry-out : E (Mid)'); console.log(' ok  le contenu du roster supprimé est gardé');
+dit('a ajouté J au try-out de Phoenix', ['person', 'p', null, P('J', 't1', 'try')]);
+dit('a ajouté J dans Phoenix (Top)', ['person', 'p', P('', 't1', 'main', 'top'), P('J', 't1', 'main', 'top')]);
+dit('a retiré J de Phoenix (Top)', ['person', 'p', P('J', 't1', 'main', 'top'), null]);
+dit('a renommé A en B', ['person', 'p', P('A', 't1', 'try'), P('B', 't1', 'try')], ['person', 'q', P('A', 't2', 'try'), P('B', 't2', 'try')]);
+dit('a changé le rôle de J : aucun → Mid', ['person', 'p', P('J', 't1', 'try'), P('J', 't1', 'try', 'mid')]);
+dit('a changé la couleur de Phoenix', ['team', 't1', T('Phoenix'), T('Phoenix', { color: ['#000000'] })]);
+dit('a déplacé le bloc Azazel sur le tableau', ['team', 't2', T('Hellbound Azazel'), T('Hellbound Azazel', { x: 22 })]);
+dit('a ajouté le poste d’assistant à Phoenix', ['team', 't1', T('Phoenix'), T('Phoenix', { assist: true })]);
+dit('a relié Boss à Phoenix', ['link', 'l', null, { a: 'm1', b: 't1' }]);
+dit('a supprimé le trait entre Boss et un élément supprimé', ['link', 'l', { a: 'm1', b: 'zz' }, null]);
+assert.equal(dit('a supprimé la note « Scrim jeudi »', ['note', 'n', { text: 'Scrim\njeudi', x: 0, y: 0 }, null]).detail, 'Scrim\njeudi');
+dit('a renommé le tableau en « Saison 2 »', ['board', 'board', { title: 'S1' }, { title: 'Saison 2' }]);
+dit('a changé la fonction de Boss : Manager → (vide)', ['manager', 'm1', { ...T('Boss'), job: 'Manager' }, { ...T('Boss'), job: '' }]);
+dit('a importé un tableau : 2 rosters, 40 joueurs', ...[1, 2].map(i => ['team', 't' + i, null, T('x')]), ...Array.from({ length: 40 }, (_, i) => ['person', 'p' + i, null, P('j', 't1', 'try')]));
+
+const note = (a, b) => ['note', 'n', a === null ? null : { text: a, x: 0, y: 0 }, { text: b, x: 0, y: 0 }];
+const texte = ls => R.regrouper(ls).map(e => e.pseudo + ' ' + R.raconter(e.lignes, nom).texte);
+assert.deepEqual(texte([action('A', note(null, '')), action('A', note('', 'Sc')), action('A', note('Sc', 'Scrim'))].flat()), ['A a ajouté une note : « Scrim »']);
+assert.deepEqual(texte([action('A', note('a', 'ab')), action('B', ['team', 't1', T('x'), T('y')]), action('A', note('ab', 'abc'))].flat()), ['A a modifié une note : « abc »', 'B a renommé x en y']);
+console.log(' ok  frappes regroupées, même si quelqu’un agit ailleurs entre-temps');
+assert.equal(texte([action('A', note('a', 'ab')), action('B', note('ab', 'X')), action('A', note('X', 'Xa'))].flat()).length, 3);
+const un = action('A', note('a', 'ab')); t += 6 * 60000; assert.equal(texte([un, action('A', note('ab', 'abc'))].flat()).length, 2);
+console.log(' ok  pas de regroupement si un autre a modifié le même texte, ou après 5 minutes');
+assert.deepEqual(texte([action('A', note('a', 'ab')), action('A', note('ab', 'a'))].flat()), []);
+assert.equal(R.csv([['=1+1', '-2', ' @x', 'a"b;c', '+3', 'ok']]), '\uFEFF"\'=1+1";"\'-2";"\' @x";"a""b;c";"\'+3";"ok"\r\n');
+console.log(' ok  CSV : formules neutralisées, guillemets protégés');

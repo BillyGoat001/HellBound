@@ -26,7 +26,7 @@ const Partage = (() => {
     state.people = state.people.filter(p => !p.team || team(p.team));
     if (popPour && !node(popPour)) closePop();
     const avant = new Map([...world.querySelectorAll('.item')].map(e => [e.dataset.id, [e.offsetLeft, e.offsetTop]]));
-    render();
+    render(); Journal.nouveau();
     if (premiere) return fit(true);
     /* un bloc déplacé par quelqu'un d'autre glisse jusqu'à sa nouvelle place */
     for (const [id, [x, y]] of avant) {
@@ -69,10 +69,11 @@ const Partage = (() => {
     sonde = setInterval(() => document.hidden || partage?.sonder(), 30000);
     ecouter();
     Curseurs.ouvrir(sb, moi);
+    Journal.connecter(sb);
   }
 
   function fermer(texte) {
-    Curseurs.fermer();
+    Curseurs.fermer(); Journal.fermer();
     partage?.fermer(); partage = null; charge = false;
     clearInterval(sonde); clearTimeout(relance);
     if (canal) { const c = canal; canal = null; sb.removeChannel(c); }
