@@ -28,6 +28,9 @@ done
 pgbench -n -c 10 -t 50 -f "$T/p2.sql" -f "$T/p9.sql" > "$T/bench" 2>&1 || { cat "$T/bench"; exit 1; }
 grep -q 'processed: 500/500' "$T/bench" && echo ' ok  500 échanges à 10 connexions, sans erreur'
 test "$(run -Atc "select count(distinct data->>'role') from public.elements where id in ('p2','p9')")" = 2 && echo ' ok  chaque poste a toujours un seul joueur'
+echo '--- Phrases du journal'
+run -At -c 'select json_agg(j order by id) from public.journal j' > "$T/journal.json"
+node ../../tests/recit-base.test.js "$T/journal.json"
 echo '--- verifier.sql'
 run -At -f ../verifier.sql | tee "$T/verif"
 test "$(grep -c '|OK$' "$T/verif")" = 11
