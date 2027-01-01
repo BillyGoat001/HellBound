@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hellbound — Structure esport</title>
+<style>
+:root{--ink:#303038;--muted:#777782;--line:#e6e6ea;--bg:#ebecee;--dark:#15161e;--gold:#d9bd7c;--w:286px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-user-select:none;user-select:none}
+button,input,textarea{font:inherit;color:inherit}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid #6f7bf0;outline-offset:1px}
+svg{display:block}
+
+#top{position:fixed;inset:0 0 auto 0;height:48px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 14px;z-index:20}
+#title{border:0;font-weight:600;font-size:15px;flex:1;min-width:0;background:transparent;outline:0}
+#compte{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
+#compte i{width:10px;height:10px;border-radius:50%;flex:none}
+#compte button{padding:5px 10px;border-radius:6px;color:#55555f;white-space:nowrap}
+#compte button:hover{background:#f0f0f3}
+#compte .principal,#compte .principal:hover{background:#303038;color:#fff}
+#compte button:disabled{opacity:.5}
+#compte .alerte{color:#b03a3a}
+#compte .copiable{-webkit-user-select:text;user-select:text}
+.tool:hover,#zoom button:hover{background:#f0f0f3}
+#side{position:fixed;top:48px;bottom:0;left:0;width:76px;background:#fff;border-right:1px solid var(--line);z-index:15;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:4px}
+.tool{width:66px;padding:8px 0;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#55555f}
+.tool svg{width:22px;height:22px}
+
+#canvas{position:fixed;top:48px;left:76px;right:0;bottom:0;overflow:hidden;cursor:grab;touch-action:none;background-image:radial-gradient(#cfd0d5 1px,transparent 1px)}
+#canvas.panning{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#links{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+#links path{fill:none}
+#links .hit{stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:pointer}
+#links .ln{stroke-width:2.5;pointer-events:none}
+#links g:hover .ln,#links g.on .ln{stroke-width:4.5}
+#cut{position:absolute;z-index:9;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#d64545;color:#fff;font-size:16px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+
+.item{position:absolute;width:var(--w);cursor:default}
+.item.dragging{z-index:10}
+.item.dragging .card{box-shadow:0 14px 32px rgba(20,20,40,.25)}
+.card{background:#fff;border-radius:5px;box-shadow:0 1px 3px rgba(20,20,40,.14),0 4px 14px rgba(20,20,40,.06);overflow:hidden}
+.handle,.team,.prow[data-pid] .pl{cursor:grab}
+.pl{display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:2px 0 2px 5px;border-radius:5px}
+.strip{height:6px;background:var(--g)}
+.item.target .card:first-of-type{outline:3px solid #6f7bf0}
+.field{border:1px solid transparent;border-radius:4px;background:transparent;padding:2px 5px;width:100%;min-width:0;outline:0;text-overflow:ellipsis}
+.field:hover{border-color:var(--line)}
+.field:focus{border-color:#6f7bf0;background:#fff}
+.field::placeholder{color:#90909b}
+.x,.copy{color:#9c9ca7;width:22px;height:22px;border-radius:4px;flex:none;line-height:1;display:grid;place-items:center}
+.x:hover{background:#fdecec;color:#d64545}
+.copy:hover{background:#ecedff;color:#4b55c9}
+.dot{width:20px;height:20px;border-radius:50%;background:var(--g);flex:none;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.dot:hover{transform:scale(1.15)}
+
+/* Point d'accroche des traits */
+.knob{position:absolute;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;border:2px solid #6f7bf0;color:#6f7bf0;z-index:3;cursor:crosshair;display:grid;place-items:center;touch-action:none;opacity:0;transition:opacity .12s}
+.knob svg{width:12px;height:12px;pointer-events:none}
+.manager .knob,.item:hover .knob,body.linking .knob{opacity:1}
+.knob:hover{background:#6f7bf0;color:#fff}
+.knob{bottom:-12px}.team .knob{bottom:auto;top:-12px}
+@media(hover:none){.knob{opacity:1}}
+
+.ic{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;flex:none;background:#fbf6e9;color:#a67c22;box-shadow:inset 0 0 0 1px #eadfc3}
+.ic svg{width:26px;height:26px}
+button.ic:hover{box-shadow:inset 0 0 0 2px #c79a3a}
+.ic.none{color:#8d8f9e;background:#f5f5f8;box-shadow:inset 0 0 0 1px #e2e2e9}
+.label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+.manager .body{display:flex;gap:8px;padding:10px;align-items:center}
+.manager .txt{flex:1;min-width:0}
+.manager .txt input:first-child{font-weight:600}
+.manager .txt input+input{font-size:12px;color:var(--muted)}
+
+.head{display:flex;align-items:center;gap:3px;padding:10px 7px}
+.head .emoji{width:26px;flex:none;text-align:center;font-size:17px;padding:0}
+.head .name{font-weight:700;font-size:15px;padding-inline:2px;color:transparent;caret-color:#303038;background:var(--gt);-webkit-background-clip:text;background-clip:text}
+.head .name:focus{background:var(--gt);-webkit-background-clip:text;background-clip:text}
+.head .name::placeholder{color:#8a8ca0}
+
+.prow{display:flex;align-items:center;gap:7px;padding:4px 8px;border-top:1px solid #f1f1f4;min-height:39px;background:#fff}
+.prow .label{width:50px;flex:none}
+.prow .who{flex:1;min-width:0}
+.prow .who .field{font-weight:600}
+.prow.staff{background:#f8f8fa}
+.prow:not([data-pid]) .x:not(.keep){visibility:hidden}
+.pl.source{opacity:.3}
+.prow[data-pid] .pl:hover{background:#eceeff}
+.prow[data-pid] .field:not(:focus){pointer-events:none}
+.prow[data-pid] .who:hover .field:not(:focus){border-color:var(--line)}
+.prow[data-pid] .who{cursor:grab}
+.grip{width:8px;height:16px;flex:none;margin-right:-1px;background:radial-gradient(circle,#a9a9b5 1.3px,transparent 1.5px) 0 0/4px 5.300px}
+.prow:not([data-pid]) .grip{visibility:hidden}
+.pl:hover .grip{background-image:radial-gradient(circle,#4b55c9 1.3px,transparent 1.5px)}
+body.dragp [data-zone=main] .pl,body.dragp .tryout{outline:1.5px dashed #aab0f5;outline-offset:-1px}
+.section{padding:6px 10px 5px;border-top:1px solid #f1f1f4;background:#f8f8fa}
+.add{display:block;width:100%;padding:8px;color:var(--muted);border-top:1px dashed #d9d9e0;font-size:12px;text-align:center;background:#fff}
+.add:hover{background:#f3f3f8;color:var(--ink)}
+.over{box-shadow:inset 0 0 0 2px #6f7bf0!important;background:#eef0ff!important}
+.tie{height:20px;margin:0 46px;display:flex;justify-content:space-between}
+.tie i{width:6px;background:var(--t);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.tryout{border:1.5px dashed var(--t)}
+.tryout .th{padding:8px 10px;font-weight:700;color:var(--t);display:flex;gap:7px;align-items:center}
+.tryout .th svg{width:17px;height:17px}
+.also{display:flex;flex-wrap:wrap;gap:4px;padding-left:5px}
+.also span{font-size:10px;padding:0 7px;border-radius:9px;background:var(--t);color:#fff;font-weight:600}
+
+.note .th{padding:7px 9px;font-weight:700;display:flex;gap:7px;align-items:center}
+.note .th span{flex:1}
+.note textarea{display:block;width:100%;min-height:90px;border:0;outline:0;resize:vertical;padding:10px;background:#fff8c9}
+
+#ghost .name{background:#fff;font-weight:600;padding:8px 20px;border-left:4px solid #6f7bf0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ghost{position:fixed;z-index:40;pointer-events:none;width:var(--w);transform-origin:0 0;border-radius:5px;overflow:hidden;box-shadow:0 14px 32px rgba(20,20,40,.35);display:none}
+body.moving,body.moving *{cursor:grabbing!important}
+body.moving input,body.moving textarea{pointer-events:none;-webkit-user-select:none;user-select:none}
+
+#pop{position:fixed;z-index:35;background:#fff;border-radius:10px;box-shadow:0 10px 36px rgba(20,20,40,.28);padding:12px;display:none}
+#pop .label{display:block;margin:10px 0 6px}
+#pop .label:first-child{margin-top:0}
+.roles{display:grid;grid-template-columns:repeat(4,58px);gap:6px}
+.roles button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-radius:7px;font-size:11px}
+.roles button:hover,.roles .on{background:#ecedf6}
+.roles .ic{width:36px;height:36px}.roles .ic svg{width:30px;height:30px}
+.pal{display:grid;grid-template-columns:repeat(8,26px);gap:6px}
+.pal button{height:26px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.pal button:hover{transform:scale(1.12)}
+.custom{display:flex;align-items:center;gap:6px}
+.custom input{width:38px;height:28px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff}
+.custom button{padding:4px 9px;border-radius:6px;background:#f0f0f3;font-size:12px}
+.teams{display:grid;max-height:300px;overflow:auto;min-width:190px}
+.teams button{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;text-align:left}
+.teams button:hover{background:#f0f0f3}
+.teams i{width:16px;height:16px;border-radius:50%;flex:none}
+
+#zoom{position:fixed;right:14px;bottom:14px;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;z-index:20;overflow:hidden}
+#zoom button{padding:6px 12px}
+#etat{position:fixed;left:calc(50% + 38px);top:64px;transform:translateX(-50%);background:#303038;color:#fff;padding:8px 14px;border-radius:8px;z-index:12;max-width:calc(100vw - 110px);text-align:center}
+#etat[hidden]{display:none}
+#side[inert]{opacity:.45}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#303038;color:#fff;padding:8px 14px;border-radius:8px;display:none;gap:14px;z-index:30;max-width:90vw}
+</style>
+</head>
+<body>
+<header id="top">
+  <input id="title" aria-label="Nom du tableau">
+  <div id="compte" aria-live="polite"></div>
+</header>
+<nav id="side"></nav>
+<main id="canvas"><div id="world"></div></main>
+<div id="zoom"><button data-z="out" aria-label="Dézoomer">−</button><button data-z="fit">Ajuster</button><button data-z="in" aria-label="Zoomer">+</button></div>
+<div id="ghost"></div><div id="pop"></div>
+<div id="etat" role="status" hidden></div>
+<div id="toast"><span></span></div>
+
+<script>
+/* ---------- Icônes originales : pleines, anguleuses, deux tons ---------- */
+const ICONS={
+ /* Les cinq emblèmes de rôle sont des tracés SVG originaux, calés sur la référence fournie. */
+ /* TOP : encadrement jaune en haut/gauche, gris en bas/droite. */
+ top:'<path fill="#E5B83F" d="M8 8H88L72 24H24V72L8 88Z"/><path fill="#D8D8DC" d="M92 12V92H12L28 76H76V28Z"/><rect x="39" y="39" width="22" height="22" fill="#D8D8DC"/>',
+ /* JUNGLE : feuillage effilé, trois pointes distinctes et silhouette équilibrée. */
+ jgl:'<path fill="#E5B83F" d="M24.1 5L32.6 26.2L36.2 49.8L34.2 51.8L27.2 41.6L19.2 35.2L5.7 27.5L5 28.8L14.9 43.1L19.2 66.9L30.5 74.4L51.1 94.4L54.6 76.2L54.6 63.1L52.5 52.5L46.8 38.1L37.6 21.2L28.4 8.1Z"/><path fill="#E5B83F" d="M91 28.8L84.2 32.5L77.8 39.4L68.2 55.6L63.8 67.5L64.2 78.1L81.5 68.1L84.4 46.2Z"/><path fill="#E5B83F" d="M72.5 5.6L62.4 18.1L52.8 35L52.4 39.1L58.7 47.2L62.4 54.2L67.2 46.2L68.3 31.9L76.6 6.9Z"/>', 
+ /* MID : bande diagonale rectiligne, séparée des deux angles gris par un filet blanc. */
+ mid:'<path fill="#D8D8DC" d="M8 8H73L59 22H22V59L8 73Z"/><path fill="#D8D8DC" d="M92 27V92H27L41 78H78V41Z"/><path fill="#E5B83F" d="M95 5L79.9 5L6.3 79.6L5 82.1L5.6 94.4L20.1 95L93.1 21.1L95 18.5Z"/>',
+ /* ADC : construction miroir du TOP, avec un intervalle blanc entre les deux tons. */
+ adc:'<path fill="#D8D8DC" d="M8 8H88L72 24H24V72L8 88Z"/><path fill="#E5B83F" d="M92 12V92H12L28 76H76V28Z"/><rect x="39" y="39" width="22" height="22" fill="#D8D8DC"/>',
+ /* SUPPORT : emblème centré et symétrique, ailes en miroir et corps évidé. */
+ sup:'<path fill="#E5B83F" d="M50 5L63 18L50 31L37 18Z"/><path fill="#E5B83F" d="M8 25H38L47 34L39 52L25 46L29 36L18 33Z"/><path fill="#E5B83F" d="M92 25H62L53 34L61 52L75 46L71 36L82 33Z"/><path fill="#E5B83F" d="M45 35H55L65 82L50 96L35 82Z"/><path fill="#FBF6E9" d="M48 48H52L57 79L50 85L43 79Z"/>',
+ coach:'<circle cx="12" cy="7" r="5"/><path d="M2.5 22c0-5.5 4-8.5 9.5-8.5s9.5 3 9.5 8.5z"/>',
+ assist:'<circle cx="8.5" cy="8" r="4.3"/><path d="M.5 21.5c0-5 3.3-7.5 8-7.5s8 2.5 8 7.5z"/><path d="M14.3 11.6a4.3 4.3 0 100-7.2 7 7 0 010 7.2zM18.5 21.5h5c0-4.7-2.8-7.3-7.3-7.5 1.6 1.7 2.3 4.3 2.3 7.5z"/>',
+ none:'<path fill-rule="evenodd" d="M12 1l11 11-11 11L1 12zm0 3.2L4.2 12l7.8 7.8 7.8-7.8z" opacity=".55"/><path d="M11 8h2v3h3v2h-3v3h-2v-3H8v-2h3z"/>',
+ manager:'<path fill-rule="evenodd" d="M8 6V3h8v3h6v6l-8 2v-2h-4v2l-8-2V6zm2 0h4V5h-4z"/><path opacity=".65" d="M2 14l8 2v1.5h4V16l8-2v7H2z"/>',
+ team:'<path d="M12 2l4 4-4 5-4-5zM6 21l1.5-7L12 12l4.5 2 1.5 7z"/><path opacity=".6" d="M4.5 6L7 9l-2.5 3L2 9zM19.5 6L22 9l-2.5 3L17 9zM0 20l1.5-6L6 13l-1.5 7zM24 20l-1.5-6-4.5-1 1.5 7z"/>',
+ player:'<path d="M12 1l5 5-5 6-5-6z"/><path opacity=".7" d="M3 22l2.5-8L12 13l6.5 1L21 22z"/>',
+ test:'<path d="M9 1h6v2h-1v6l6.5 11-1.5 3H5l-1.5-3L10 9V3H9z" opacity=".55"/><path d="M8 14h8l3.3 5.8-.9 1.7H5.6l-.9-1.7z"/>',
+ note:'<path opacity=".6" d="M4 2h11v6h5v14H4z"/><path d="M16 2l4 5h-4zM7 11h10v2H7zM7 15h7v2H7z"/>',
+ link:'<path d="M13 3l8 9-8 9v-6H3V9h10z"/>'
+};
+const ROLES={top:'Top',jgl:'Jungle',mid:'Mid',adc:'ADC',sup:'Supp',coach:'Coach',assist:'Assist.'};
+const LANES=['top','jgl','mid','adc','sup'];
+const SOLID=['#e0483b','#e8702a','#e0a01e','#f2d848','#8cc63f','#1f9d63','#17b0a0','#1e9fd6','#3b6fe0','#5a4fe0','#8b52d6','#c04bd0','#e0529c','#8a5a3b','#7d8597','#23252f'];
+const GRADS=[['#ff512f','#f9d423'],['#bc5627','#bd8150'],['#5e130e','#d8453a'],['#e0483b','#573092'],['#ff5f9e','#ff9a5a'],['#ba46bc','#6c20b9'],['#7f5af0','#2cb1ff'],['#3553c0','#6893d8'],
+ ['#5063be','#fafbfd'],['#0f97a8','#7ff0c5'],['#a1ed99','#a6c0f8'],['#579049','#b7dcb7'],['#997c2b','#f2d848'],['#563320','#db8042'],['#696969','#cecece'],['#15161e','#5b6078'],
+ ['#573092','#e83324','#573092'],['#12c2e9','#c471ed','#f64f59'],['#1f9d63','#f2d848','#e0483b'],['#a1ed99','#a6c0f8','#a1ed99'],['#3b6fe0','#ffffff','#e0483b'],['#f9d423','#ff5f9e','#7f5af0'],['#0b486b','#3bd1b3','#f2d848'],['#23252f','#d9bd7c','#23252f']];
+const G=22,W=13*G,STEP=15*G,KEY='structure-esport-v2'; /* G : pas de la grille de points */
+const snap=v=>Math.round(v/G)*G||0,up=v=>Math.ceil(v/G)*G,down=v=>Math.floor(v/G)*G;
+
+const $=s=>document.querySelector(s),canvas=$('#canvas'),world=$('#world'),pop=$('#pop'),ghost=$('#ghost');
+const icon=n=>`<svg viewBox="${LANES.includes(n)?'0 0 100 100':'0 0 24 24'}" fill="currentColor" aria-hidden="true">${ICONS[n]||ICONS.none}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const norm=s=>s.trim().toLowerCase();
+
+/* ---------- Couleurs ---------- */
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lum=h=>{const[r,g,b]=rgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+const mix=(h,to,t)=>'#'+rgb(h).map((v,i)=>Math.round(v+(rgb(to)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+function readable(h,light){let n=0;while(n++<20&&(light?lum(h)<.17:lum(h)>.17))h=mix(h,light?'#ffffff':'#000000',.12);return h}
+const grad=c=>c.length<2?`linear-gradient(${c[0]},${c[0]})`:`linear-gradient(90deg,${c.join(',')})`;
+const main=c=>readable([...c].sort((a,b)=>{const s=h=>{const v=rgb(h);return Math.max(...v)-Math.min(...v)};return s(b)-s(a)})[0]);
+const vars=c=>`--g:${grad(c)};--gt:${grad(c.map(x=>readable(x)))};--t:${main(c)}`;
+
+/* ---------- Données ---------- */
+/* Tableau de départ : vide. Ne jamais mettre de vraies données ici, le dépôt est public. */
+function emptyBoard(){
+  const s={title:'Hellbound — Structure esport',teams:[],people:[],managers:[],notes:[],links:[]};
+  /* reprise des managers et notes saisis dans la première version */
+  try{const o=JSON.parse(localStorage.getItem('structure-esport-v1'));if(o){
+    const m=o.managers.filter(m=>m.name&&m.name!=='Nom du manager').map(m=>({...m,color:[m.color]}));if(m.length)s.managers=m;
+    s.notes=o.notes.filter(n=>n.text)}}catch(e){}
+  return clean(s);
+}
+function clean(s){
+  const arr=k=>{if(!Array.isArray(s[k]))throw Error('format');return s[k]};
+  const str=v=>typeof v==='string'?v:'',num=v=>Number.isFinite(v)?v:0,id=v=>/^[\w-]{1,40}$/.test(v)?v:uid();
+  const col=c=>{c=(Array.isArray(c)?c:[]).filter(x=>/^#[0-9a-f]{6}$/i.test(x)).slice(0,3);return c.length?c:['#7d8597']};
+  const o={title:str(s.title),rev:num(s.rev),
+    teams:arr('teams').map(t=>({id:id(t.id),emoji:str(t.emoji),name:str(t.name),color:col(t.color),assist:!!t.assist,x:snap(num(t.x)),y:snap(num(t.y))})),
+    managers:arr('managers').map(m=>({id:id(m.id),name:str(m.name),job:str(m.job),color:col(m.color),x:snap(num(m.x)),y:snap(num(m.y))})),
+    notes:arr('notes').map(n=>({id:id(n.id),text:str(n.text),x:snap(num(n.x)),y:snap(num(n.y))}))};
+  const T=new Set(o.teams.map(t=>t.id)),used=new Set();
+  o.people=arr('people').map(p=>{
+    const r={id:id(p.id),name:str(p.name),role:Object.hasOwn(ROLES,p.role)?p.role:'',team:T.has(p.team)?p.team:'',zone:'free',x:snap(num(p.x)),y:snap(num(p.y))};
+    if(r.team){r.zone=['main','bench','try'].includes(p.zone)?p.zone:'bench';const k=r.team+r.role;
+      if(r.zone==='main'){if(!r.role||used.has(k))r.zone='bench';else used.add(k)}}
+    return r});
+  /* les joueurs sans poste prennent le premier poste libre ; roster plein : try-out */
+  o.people.forEach(p=>{if(p.zone!=='bench')return;
+    const r=[p.role,...LANES].find(r=>r&&!used.has(p.team+r));if(r){p.zone='main';p.role=r;used.add(p.team+r)}else p.zone='try'});
+  o.links=arr('links').filter(l=>/^[\w-]+$/.test(l.a)&&/^[\w-]+$/.test(l.b)).map(l=>({id:id(l.id),a:l.a,b:l.b}));
+  return o;
+}
+/* Ouvert en double-clic : copie locale dans le navigateur. Sur le site : tableau partagé (partage.js). */
+const LOCAL=location.protocol==='file:';
+let state,partage=null,fresh=false;
+try{if(!LOCAL)throw 0;state=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){state=emptyBoard();fresh=true}
+const save=(delai=0)=>{if(!LOCAL)return partage?.planifier(delai);try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+function commit(fn,msg){fn();tidy();save();render();if(msg)toast(msg)}
+function tidy(){const ids=new Set([...state.managers,...state.teams,...state.notes,...state.people.filter(p=>p.zone==='free')].map(x=>x.id));
+  state.links=state.links.filter(l=>ids.has(l.a)&&ids.has(l.b))}
+let timer;function toast(m){const t=$('#toast');t.style.display='flex';t.firstElementChild.textContent=m;clearTimeout(timer);timer=setTimeout(()=>t.style.display='none',3500)}
+const team=id=>state.teams.find(t=>t.id===id),person=id=>state.people.find(p=>p.id===id);
+const inMain=(t,r)=>state.people.find(p=>p.team===t&&p.zone==='main'&&p.role===r);
+const node=id=>['managers','teams','notes','people'].map(k=>state[k].find(x=>x.id===id)).find(Boolean);
+
+/* ---------- Affichage ---------- */
+const field=(val,path,ph,cls='')=>`<input class="field ${cls}" data-p="${path}" value="${esc(val)}" placeholder="${ph}" spellcheck="false" autocomplete="off">`;
+const roleBtn=(id,role)=>`<button class="ic ${role?'':'none'}" data-a="role" data-id="${id}" title="${role?ROLES[role]+' — changer de rôle':'Choisir un rôle'}">${icon(role||'none')}</button>`;
+const knob=`<button class="knob" title="Tirer un trait vers un autre bloc" aria-label="Relier">${icon('link')}</button>`;
+const xbtn=(a,id,t='Supprimer',cls='')=>`<button class="x ${cls}" data-a="${a}" data-id="${id}" title="${t}">✕</button>`;
+function prow(p,{label,test}={}){
+  return `<div class="prow" data-pid="${p.id}" >${label?`<span class="ic">${icon(p.role)}</span><span class="label">${label}</span>`:roleBtn(p.id,p.role)}
+    <div class="pl" title="Glisse pour déplacer, clique pour renommer"><span class="grip"></span><div class="who">${field(p.name,`people.${p.id}.name`,label?'Poste libre':'Nom du joueur')}${test?`<div class="also" data-also="${p.id}"></div>`:''}</div></div>
+    ${test?`<button class="copy" data-a="copy" data-id="${p.id}" title="Tester aussi dans une autre équipe">⧉</button>`:''}${xbtn('delPerson',p.id,'Retirer')}</div>`}
+function slot(t,r){
+  const p=inMain(t.id,r),staff=r==='coach'||r==='assist'?'staff':'';
+  return `<div data-zone="main" data-team="${t.id}" data-role="${r}">${p?prow(p,{label:ROLES[r]}).replace('class="prow"',`class="prow ${staff}"`):
+    `<div class="prow ${staff}"><span class="ic">${icon(r)}</span><span class="label">${ROLES[r]}</span><div class="pl"><span class="grip"></span><div class="who"><input class="field" data-slot="${t.id}.${r}" placeholder="${staff?'À recruter':'Poste libre'}" spellcheck="false" autocomplete="off"></div></div>${r==='assist'?xbtn('noAssist',t.id,'Retirer le poste','keep'):xbtn('delPerson','')}</div>`}</div>`}
+function teamHTML(t){
+  const tests=state.people.filter(p=>p.team===t.id&&p.zone==='try');
+  return `<section class="item team" data-kind="teams" data-id="${t.id}" style="left:${t.x}px;top:${t.y}px;${vars(t.color)}">${knob}
+    <div class="card" data-zone="auto" data-team="${t.id}"><div class="strip handle"></div>
+      <div class="head handle"><button class="dot" data-a="color" data-id="${t.id}" title="Couleur du roster" aria-label="Couleur"></button>
+        ${field(t.emoji,`teams.${t.id}.emoji`,'☺','emoji')}${field(t.name,`teams.${t.id}.name`,'Nom du roster','name')}${xbtn('delTeam',t.id)}</div>
+      ${LANES.map(r=>slot(t,r)).join('')}${slot(t,'coach')}
+      ${t.assist||inMain(t.id,'assist')?slot(t,'assist'):`<button class="add" data-a="assist" data-id="${t.id}">+ Assistant coach</button>`}
+    </div>
+    <div class="tie" title="Roster et try-out liés"><i></i><i></i></div>
+    <div class="card tryout" data-zone="try" data-team="${t.id}"><div class="th handle">${icon('test')}Try-out</div>
+      ${tests.map(p=>prow(p,{test:true})).join('')}<button class="add" data-a="addTry" data-id="${t.id}">+ Joueur en test</button></div></section>`}
+/* Met l'affichage à jour sans tout recréer : seuls les éléments différents changent.
+   La saisie, le curseur et le bloc en cours de déplacement restent donc en place. */
+const VIVANTES=['dragging','target','source','over'];
+const cle=e=>{const d=e.dataset;if(!d)return'';
+  return e.id||(d.pid?'p'+d.pid:d.zone?'z'+[d.zone,d.team,d.role]:d.a?'a'+d.a+d.id:d.kind?'i'+d.id:'')};
+function accorder(v,n){
+  for(const{name,value}of n.attributes)if(name!=='class'&&v.getAttribute(name)!==value)v.setAttribute(name,value);
+  for(const{name}of[...v.attributes])if(name!=='class'&&name!=='style'&&!n.hasAttribute(name))v.removeAttribute(name);
+  const c=[...n.classList,...VIVANTES.filter(x=>v.classList.contains(x))].join(' ');if((v.getAttribute('class')||'')!==c)v.setAttribute('class',c);
+  if(v.matches('input,textarea')){if(v.value!==n.value){const[a,b]=[v.selectionStart,v.selectionEnd],actif=v===document.activeElement;v.value=n.value;if(actif)v.setSelectionRange(a,b)}return}
+  if(v.id==='links'||v.dataset.also)return;
+  enfants(v,n)}
+function enfants(v,n){
+  const neufs=[...n.childNodes],gardes=new Set(neufs.map(cle)),connus=new Map();
+  for(const e of[...v.childNodes]){const k=cle(e);if(k&&(!gardes.has(k)||connus.has(k)))e.remove();else if(k)connus.set(k,e)}
+  let ici=v.firstChild;
+  for(const e of neufs){const k=cle(e),m=k?connus.get(k):ici&&!cle(ici)&&ici.nodeName===e.nodeName?ici:null,ok=m&&m.nodeName===e.nodeName;
+    if(!ok){v.insertBefore(e,ici);continue}
+    if(m===ici)ici=ici.nextSibling;else v.insertBefore(m,ici);
+    if(m.nodeType===3){if(m.data!==e.data)m.data=e.data}else accorder(m,e)}
+  while(ici){const x=ici.nextSibling;ici.remove();ici=x}}
+function dessiner(html){
+  const t=document.createElement('template');t.innerHTML=html;
+  const w=document.createTreeWalker(t.content,NodeFilter.SHOW_TEXT),vides=[];
+  while(w.nextNode())if(!w.currentNode.data.trim()&&w.currentNode.parentNode.nodeName!=='TEXTAREA')vides.push(w.currentNode);
+  vides.forEach(x=>x.remove());enfants(world,t.content)}
+function render(){
+  if(compose){aRedessiner=true;return}aRedessiner=false;
+  const actif=document.activeElement,a=actif?.dataset?.p,sel=a&&[actif.selectionStart,actif.selectionEnd],titre=$('#title');
+  if(titre.value!==state.title)titre.value=state.title;
+  dessiner('<svg id="links"></svg>'+
+    state.managers.map(m=>`<section class="item manager" data-kind="managers" data-id="${m.id}" style="left:${m.x}px;top:${m.y}px;${vars(m.color)}">${knob}<div class="card"><div class="strip handle"></div>
+      <div class="body handle"><span class="ic">${icon('manager')}</span><div class="txt">${field(m.name,`managers.${m.id}.name`,'Nom du manager')}${field(m.job,`managers.${m.id}.job`,'Fonction')}</div>
+      <button class="dot" data-a="color" data-id="${m.id}" title="Couleur" aria-label="Couleur"></button>${xbtn('delManager',m.id)}</div></div></section>`).join('')+
+    state.teams.map(teamHTML).join('')+
+    state.people.filter(p=>p.zone==='free').map(p=>`<section class="item person" data-kind="people" data-id="${p.id}" style="left:${p.x}px;top:${p.y}px">${knob}<div class="card">${prow(p)}</div></section>`).join('')+
+    state.notes.map(n=>`<section class="item note" data-kind="notes" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px">${knob}<div class="card">
+      <div class="th handle"><span>Note</span>${xbtn('delNote',n.id)}</div><textarea data-p="notes.${n.id}.text" placeholder="Planning, scrims, remarques…">\n${esc(n.text)}</textarea></div></section>`).join(''));
+  refresh();
+  if(a&&document.activeElement!==actif){const i=world.querySelector(`[data-p="${a}"]`);i?.focus({preventScroll:true});i?.setSelectionRange(...sel)}
+}
+/* Étiquettes « aussi en test dans… » (même pseudo dans une autre équipe) + traits */
+function refresh(){
+  world.querySelectorAll('[data-also]').forEach(el=>{const p=person(el.dataset.also);
+    el.innerHTML=!p||!norm(p.name)?'':state.people.filter(q=>q.zone==='try'&&q.team!==p.team&&norm(q.name)===norm(p.name)).map(q=>{const t=team(q.team);
+      return `<span style="--t:${main(t.color)}">${esc(t.name.replace(/^Hellbound /,''))}</span>`}).join('')});
+  drawLinks();
+}
+
+/* ---------- Traits ---------- */
+let selected=null;
+const elOf=id=>world.querySelector(`.item[data-id="${id}"]`);
+const box=id=>{const e=elOf(id);return e&&{x:e.offsetLeft,y:e.offsetTop,w:e.offsetWidth,h:e.offsetHeight}};
+function rounded(pts){let d=`M${pts[0]}`;
+  for(let i=1;i<pts.length-1;i++){const[p,c,n]=[pts[i-1],pts[i],pts[i+1]],cut=q=>{const l=Math.hypot(q[0]-c[0],q[1]-c[1])||1,r=Math.min(14,l/2);return[c[0]+(q[0]-c[0])*r/l,c[1]+(q[1]-c[1])*r/l]};
+    d+=`L${cut(p)}Q${c} ${cut(n)}`}return d+`L${pts.at(-1)}`}
+function route(a,b,skip,i){
+  const ac=a.x+a.w/2,bc=b.x+b.w/2;
+  if(b.y>=a.y+a.h){const y0=a.y+a.h,y1=b.y-5;
+    const blocked=state.teams.some(t=>{if(skip.includes(t.id))return;const o=box(t.id);return o.y<y1&&o.y+o.h>y0&&o.x<bc+20&&o.x+o.w>bc-20});
+    if(blocked){const g=b.x-G+(i%3-1)*7,bus=y0+26+(i%3)*7;return rounded([[ac,y0],[ac,bus],[g,bus],[g,y1-24],[bc,y1-24],[bc,y1]])}
+    const m=Math.max(25,(y1-y0)/2);return `M${ac},${y0}C${ac},${y0+m} ${bc},${y1-m} ${bc},${y1}`}
+  if(b.y+b.h<=a.y){const y0=a.y,y1=b.y+b.h+5,m=Math.max(25,(y0-y1)/2);return `M${ac},${y0}C${ac},${y0-m} ${bc},${y1+m} ${bc},${y1}`}
+  const r=bc>ac,x0=r?a.x+a.w:a.x,x1=r?b.x-5:b.x+b.w+5,y0=a.y+Math.min(a.h/2,45),y1=b.y+Math.min(b.h/2,45),m=Math.max(25,Math.abs(x1-x0)/2)*(r?1:-1);
+  return `M${x0},${y0}C${x0+m},${y0} ${x1-m},${y1} ${x1},${y1}`}
+function drawLinks(temp){
+  const svg=$('#links');let h='';
+  const line=(d,c,id)=>`<g ${id?`data-link="${id}"`:''} class="${id&&id===selected?'on':''}"><path class="ln" d="${d}" stroke="${c}" marker-end="url(#m${c.slice(1)})"/>${id?`<path class="hit" d="${d}"/>`:''}</g>`;
+  const cols=new Set(['#6f7bf0']);
+  state.links.forEach(l=>{const a=box(l.a),b=box(l.b);if(!a||!b)return;
+    const n=node(l.a),c=n.color?main(n.color):'#6a6d80';cols.add(c);
+    h+=line(route(a,b,[l.a,l.b],Math.max(0,state.managers.findIndex(m=>m.id===l.a))),c,l.id)});
+  if(temp)h+=line(temp,'#6f7bf0');
+  svg.innerHTML=`<defs>${[...cols].map(c=>`<marker id="m${c.slice(1)}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${c}"/></marker>`).join('')}</defs>${h}`;
+  $('#cut')?.remove();
+  const g=selected&&svg.querySelector(`[data-link="${selected}"] .hit`);
+  if(g){const p=g.getPointAtLength(g.getTotalLength()/2);world.insertAdjacentHTML('beforeend',`<button id="cut" data-a="cut" data-id="${selected}" title="Supprimer le trait" style="left:${p.x}px;top:${p.y}px">✕</button>`)}
+  else selected=null;
+}
+function connect(a,b){
+  if(a===b)return;
+  if(!state.managers.some(m=>m.id===a)&&state.managers.some(m=>m.id===b))[a,b]=[b,a];
+  if(state.links.some(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a)))return toast('Ces deux blocs sont déjà reliés');
+  commit(()=>state.links.push({id:uid(),a,b}));
+}
+
+/* ---------- Saisie ---------- */
+let twins=[],compose=false,aRedessiner=false;
+/* accents et autres saisies en plusieurs touches : on ne redessine pas au milieu */
+addEventListener('compositionstart',()=>compose=true);
+addEventListener('compositionend',()=>{compose=false;if(aRedessiner)render()});
+document.addEventListener('focusin',e=>{const d=e.target.dataset;if(!d.p&&!d.slot)return;twins=[];
+  if(d.p?.startsWith('people.')){const p=person(d.p.split('.')[1]);if(p?.zone==='try'&&norm(p.name))twins=state.people.filter(q=>q!==p&&q.zone==='try'&&norm(q.name)===norm(p.name)).map(q=>q.id)}});
+world.addEventListener('input',e=>{
+  const el=e.target,v=el.value;
+  if(el.dataset.slot){const[t,r]=el.dataset.slot.split('.'),p={id:uid(),name:v,role:r,team:t,zone:'main',x:0,y:0};state.people.push(p);
+    const row=el.closest('.prow');row.dataset.pid=p.id;delete el.dataset.slot;el.dataset.p=`people.${p.id}.name`;
+    row.querySelector('.x').outerHTML=xbtn('delPerson',p.id,'Retirer');return save(600)}
+  if(!el.dataset.p)return;
+  const[k,id,f]=el.dataset.p.split('.');state[k].find(x=>x.id===id)[f]=v;
+  twins.forEach(q=>{const p=person(q);if(p){p.name=v;const i=world.querySelector(`[data-p="people.${q}.name"]`);if(i)i.value=v}});
+  save(600);refresh();
+});
+$('#title').addEventListener('input',e=>{state.title=e.target.value;save(600)});
+world.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.target.tagName!=='INPUT')return;
+  e.target.blur()});
+
+/* ---------- Caméra ---------- */
+const view={x:0,y:0,k:1};let anim;
+function apply(){world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.k})`;const g=G*view.k*(view.k<.5?2:1);
+  canvas.style.backgroundPosition=`${view.x-g/2}px ${view.y-g/2}px`;canvas.style.backgroundSize=`${g}px ${g}px`}
+function glide(to){cancelAnimationFrame(anim);const a={...view},t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:380;
+  (function f(t){const p=Math.min(1,Math.max(0,(t-t0)/D)),e=1-(1-p)**3;for(const k in to)view[k]=a[k]+(to[k]-a[k])*e;apply();if(p<1)anim=requestAnimationFrame(f)})(t0)}
+function zoom(f,cx=canvas.clientWidth/2,cy=canvas.clientHeight/2){cancelAnimationFrame(anim);closePop();
+  const k=Math.min(2,Math.max(.2,view.k*f)),r=k/view.k;view.x=cx-(cx-view.x)*r;view.y=cy-(cy-view.y)*r;view.k=k;apply()}
+function bounds(){const b=[...world.querySelectorAll('.item')].map(e=>box(e.dataset.id));if(!b.length)return null;
+  const x=Math.min(...b.map(o=>o.x)),y=Math.min(...b.map(o=>o.y));return{x,y,w:Math.max(...b.map(o=>o.x+o.w))-x,h:Math.max(...b.map(o=>o.y+o.h))-y}}
+function fit(now){const b=bounds();let to={x:0,y:0,k:1};
+  if(b){const k=Math.max(.2,Math.min(1,(canvas.clientWidth-50)/b.w,(canvas.clientHeight-50)/b.h));to={k,x:(canvas.clientWidth-b.w*k)/2-b.x*k,y:Math.max(25,(canvas.clientHeight-b.h*k)/2)-b.y*k}}
+  if(now){Object.assign(view,to);apply()}else glide(to)}
+function focusOn(id,path){const b=box(id),k=Math.max(view.k,.9),h=canvas.clientHeight;
+  glide({k,x:canvas.clientWidth/2-(b.x+b.w/2)*k,y:b.h*k>h-80?40-b.y*k:h/2-(b.y+b.h/2)*k});
+  if(path)world.querySelector(`[data-p="${path}"]`)?.focus({preventScroll:true})}
+function freeSpot(px,py,h){ /* emplacement libre le plus proche */
+  const B=[...world.querySelectorAll('.item')].map(e=>box(e.dataset.id));let best=null,bd=1e18;
+  const ok=(x,y)=>!B.some(o=>x<o.x+o.w+25&&x+W+25>o.x&&y<o.y+o.h+25&&y+h+25>o.y);
+  px=snap(px);py=snap(py);
+  const xs=[px,...B.flatMap(o=>[o.x,up(o.x+o.w+40),down(o.x-W-40)])],ys=[py,...B.flatMap(o=>[o.y,up(o.y+o.h+40),down(o.y-h-40)])];
+  for(const x of xs)for(const y of ys){const d=(x-px)**2+(y-py)**2;if(d<bd&&ok(x,y)){bd=d;best={x,y}}}
+  return best||{x:px,y:py}}
+const center=h=>freeSpot((canvas.clientWidth/2-view.x)/view.k-W/2,(canvas.clientHeight/2-view.y)/view.k-h/2,h);
+
+function arrange(){ /* managers en haut, rosters en grille, le reste dessous */
+  const n=state.teams.length,cols=n<=4?Math.max(1,n):Math.min(7,Math.ceil(n/2)),row=(list,y)=>{
+    const per=Math.max(cols,1);let yy=y;
+    for(let i=0;i<list.length;i+=per){const r=list.slice(i,i+per),x0=snap((cols-r.length)*STEP/2);
+      const hs=r.map(o=>box(o.id).h);r.forEach((o,j)=>{o.x=x0+j*STEP;o.y=yy});yy=up(yy+Math.max(...hs)+60)}return yy};
+  let y=row(state.managers,0);if(state.managers.length)y+=2*G;
+  y=row(state.teams,y);row([...state.people.filter(p=>p.zone==='free'),...state.notes],y)}
+
+/* ---------- Actions ---------- */
+function addPerson(t,zone){const id=uid();commit(()=>state.people.push({id,name:'',role:'',team:t,zone,x:0,y:0}));
+  const i=world.querySelector(`[data-p="people.${id}.name"]`);i.focus({preventScroll:true});
+  const r=i.getBoundingClientRect(),c=canvas.getBoundingClientRect();if(r.bottom>c.bottom-50)glide({y:view.y-(r.bottom-c.bottom+120)})}
+const drop=p=>state.people=state.people.filter(q=>q!==p);
+const ACT={
+  addManager(){const id=uid(),l=state.managers.at(-1),s=l?freeSpot(l.x+STEP,l.y,90):center(90);commit(()=>state.managers.push({id,name:'',job:'Manager',color:[SOLID[(state.managers.length*3+8)%15]],...s}));focusOn(id,`managers.${id}.name`)},
+  addTeam(){const id=uid(),l=state.teams.at(-1),s=l?freeSpot(l.x+STEP,l.y,480):center(480);commit(()=>state.teams.push({id,emoji:'',name:'',color:GRADS[state.teams.length%GRADS.length],assist:false,...s}));focusOn(id,`teams.${id}.name`)},
+  addPlayer(){const id=uid(),s=center(45);commit(()=>state.people.push({id,name:'',role:'',team:'',zone:'free',...s}));focusOn(id,`people.${id}.name`)},
+  addNote(){const id=uid(),s=center(130);commit(()=>state.notes.push({id,text:'',...s}));focusOn(id,`notes.${id}.text`)},
+  addTry:t=>addPerson(t,'try'),
+  delManager:id=>commit(()=>state.managers=state.managers.filter(x=>x.id!==id),'Manager supprimé'),
+  delNote:id=>commit(()=>state.notes=state.notes.filter(x=>x.id!==id),'Note supprimée'),
+  delTeam(id,el){const n=state.people.filter(p=>p.team===id&&p.name.trim()).length;
+    openPop(el,`<span class="label">Supprimer ${esc(team(id).name)||'ce roster'}${n?` et ${n>1?`ses ${n} joueurs`:'son joueur'}`:''} ?</span><div class="teams"><button data-oui="1"><i style="background:#d64545"></i>Supprimer</button><button>Garder</button></div>`,
+      b=>{closePop();if(b.dataset.oui)commit(()=>{state.teams=state.teams.filter(x=>x.id!==id);state.people=state.people.filter(p=>p.team!==id)},'Roster supprimé avec ses joueurs')})},
+  delPerson:id=>{const p=person(id);if(p)commit(()=>drop(p),`${p.name||'Joueur'} retiré`)},
+  assist:id=>commit(()=>team(id).assist=true),noAssist:id=>commit(()=>team(id).assist=false),
+  cut:id=>commit(()=>{state.links=state.links.filter(l=>l.id!==id);selected=null},'Trait supprimé'),
+  role(id,el){const p=person(id);if(!p)return;
+    openPop(el,`<div class="roles">${Object.entries(ROLES).map(([r,n])=>`<button data-r="${r}" class="${r===p.role?'on':''}"><span class="ic">${icon(r)}</span>${n}</button>`).join('')}<button data-r=""><span class="ic none">${icon('none')}</span>Aucun</button></div>`,
+      b=>{if(b.dataset.r===undefined)return;closePop();commit(()=>p.role=b.dataset.r)})},
+  copy(id,el){const p=person(id);if(!p.name.trim())return toast('Écris d’abord son nom');
+    const list=state.teams.filter(t=>!state.people.some(q=>q.team===t.id&&q.zone==='try'&&norm(q.name)===norm(p.name)));
+    openPop(el,`<span class="label">Tester aussi dans…</span><div class="teams">${list.map(t=>`<button data-t="${t.id}"><i style="background:${grad(t.color)}"></i>${esc(t.name)||'Sans nom'}</button>`).join('')||'Déjà en test partout'}</div>`,
+      b=>{if(!b.dataset.t)return;closePop();commit(()=>state.people.push({...p,id:uid(),ordre:undefined,team:b.dataset.t}),`${p.name} est aussi en test chez ${team(b.dataset.t).name||'ce roster'}`)})},
+  color(id,el){
+    const set=(c,redraw)=>{if(!node(id))return closePop();node(id).color=c;save(300);
+      elOf(id).style.cssText=`left:${node(id).x}px;top:${node(id).y}px;${vars(c)}`;refresh();if(redraw)draw()};
+    const draw=()=>{const c=node(id).color;
+      pop.innerHTML=`<span class="label">Couleurs</span><div class="pal">${SOLID.map(x=>`<button data-c="${x}" style="background:${x}" aria-label="${x}"></button>`).join('')}</div>
+      <span class="label">Dégradés</span><div class="pal">${GRADS.map(x=>`<button data-c="${x}" style="background:${grad(x)}" aria-label="Dégradé"></button>`).join('')}</div>
+      <span class="label">Sur mesure</span><div class="custom">${c.map(x=>`<input type="color" value="${x}" aria-label="Couleur">`).join('')}${c.length<3?'<button data-s="1">+ couleur</button>':''}${c.length>1?'<button data-s="-1">−</button>':''}</div>`};
+    openPop(el,'',b=>{if(!node(id))return closePop();if(b.dataset.c)set(b.dataset.c.split(','),true);
+      if(b.dataset.s){const c=[...node(id).color];b.dataset.s==='1'?c.push(mix(c.at(-1),'#ffffff',.5)):c.pop();set(c,true)}},draw);
+    pop.oninput=()=>set([...pop.querySelectorAll('input')].map(i=>i.value))}
+};
+let popPour=null;
+function openPop(el,html,pick,draw){closePop();popPour=el.dataset.id;pop.innerHTML=html;if(draw)draw();pop.style.display='block';
+  const r=el.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  let x=r.right+10;if(x+w>innerWidth-8)x=r.left-w-10;
+  pop.style.left=Math.max(8,x)+'px';pop.style.top=Math.max(56,Math.min(innerHeight-h-8,r.top-10))+'px';
+  pop.onclick=e=>{const b=e.target.closest('button');if(b)pick(b)}}
+function closePop(){pop.style.display='none';pop.oninput=pop.onclick=popPour=null}
+document.addEventListener('pointerdown',e=>{if(!pop.contains(e.target))closePop()},true);
+
+let noClick=false;
+world.addEventListener('click',e=>{if(noClick)return;
+  const b=e.target.closest('[data-a]');if(b)return ACT[b.dataset.a](b.dataset.id,b);
+  const g=e.target.closest('[data-link]');if(g){selected=g.dataset.link;drawLinks()}});
+$('#side').innerHTML=[['addManager','manager','Manager'],['addTeam','team','Roster'],['addPlayer','player','Joueur'],['addNote','note','Note']].map(([a,i,n])=>`<button class="tool" data-a="${a}">${icon(i)}${n}</button>`).join('');
+$('#side').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]()});
+
+let enDeplacement=null;
+/* Au relâchement, le bloc glisse en douceur jusqu'au point le plus proche */
+function settle(id,fx,fy){
+  const o=node(id),el=elOf(id);if(!o||!el)return;const t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:180;cancelAnimationFrame(el.settling);
+  (function f(t){if(!el.isConnected)return;const p=Math.min(1,Math.max(0,(t-t0)/D)),e=1-(1-p)**3;
+    el.style.left=fx+(o.x-fx)*e+'px';el.style.top=fy+(o.y-fy)*e+'px';drawLinks();if(p<1)el.settling=requestAnimationFrame(f)})(t0)}
+
+/* ---------- Déplacer un joueur ---------- */
+function dropPerson(p,z,x,y){
+  if(!state.people.includes(p))return toast('Ce joueur vient d’être supprimé');
+  if(!z){commit(()=>Object.assign(p,{team:'',zone:'free',role:'',x:snap(x),y:snap(y)}));return settle(p.id,x,y)}
+  const t=z.dataset.team;let zone=z.dataset.zone,role=z.dataset.role||p.role;
+  if(zone==='auto'){ /* déposé sur le roster : son poste s'il est libre, sinon le premier libre */
+    if(p.team===t&&p.zone==='main')return;
+    const free=r=>!inMain(t,r)?.name.trim();
+    role=[p.role,...LANES].find(r=>r&&free(r));zone='main';
+    if(!role)return toast('Roster complet : dépose-le sur un joueur pour les échanger')}
+  if(p.team===t&&p.zone===zone&&(zone!=='main'||p.role===role))return;
+  if(zone==='try'&&p.name.trim()&&state.people.some(q=>q!==p&&q.team===t&&q.zone==='try'&&norm(q.name)===norm(p.name)))return toast(`${p.name} est déjà en test dans ce roster`);
+  let msg='';
+  commit(()=>{
+    if(zone==='main'){const o=inMain(t,role);
+      if(o&&o!==p){if(!o.name.trim())drop(o);
+        else{msg=`${p.name||'Joueur'} et ${o.name} ont échangé leur place`;
+          Object.assign(o,{team:p.team,zone:p.zone,x:p.x,y:p.y,role:p.role})}}
+      if(role==='assist')team(t).assist=true}
+    Object.assign(p,{team:t,zone,role:zone==='main'?role:''})});
+  if(msg)toast(msg)}
+
+const inside=(x,y)=>{const r=canvas.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom};
+const toWorld=(x,y)=>{const r=canvas.getBoundingClientRect();return[(x-r.left-view.x)/view.k,(y-r.top-view.y)/view.k]};
+/* Suivi du pointeur ; près des bords, la caméra avance toute seule */
+function track(e,{start,move,end,edge,wait}){
+  const sx=e.clientX,sy=e.clientY;let on=false,last=e,raf;
+  const tick=()=>{const r=canvas.getBoundingClientRect(),m=45,v=(p,a,b)=>p<a+m?Math.min(12,(a+m-p)/3):p>b-m?-Math.min(12,(p-b+m)/3):0;
+    const dx=v(last.clientX,r.left,r.right),dy=v(last.clientY,r.top,r.bottom);if(dx||dy){view.x+=dx;view.y+=dy;apply();move(last)}raf=requestAnimationFrame(tick)};
+  const mv=ev=>{if(ev.pointerId!==e.pointerId)return;last=ev;
+    if(!on){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<5||wait&&wait(ev))return;on=true;cancelAnimationFrame(anim);start?.(ev);if(edge)raf=requestAnimationFrame(tick)}move(ev)};
+  const stop=ok=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',ca);removeEventListener('keydown',ky,true);cancelAnimationFrame(raf);
+    if(on){noClick=true;setTimeout(()=>noClick=false)}end(on&&ok,last,on)};
+  const up=ev=>{if(ev.pointerId===e.pointerId){last=ev;stop(true)}},ca=()=>stop(false),ky=ev=>{if(ev.key==='Escape'){ev.stopPropagation();stop(false)}};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',ca);addEventListener('keydown',ky,true)}
+const release=()=>{document.activeElement?.blur();getSelection().removeAllRanges()};
+
+canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  const q=s=>e.target.closest(s),item=q('.item');
+  if(selected&&!q('#cut')&&!q('[data-link]')){selected=null;drawLinks()}
+  if(q('.knob')){ /* trait */
+    e.preventDefault();release();const id=item.dataset.id;let hit=null;
+    return track(e,{edge:true,start(){document.body.classList.add('linking')},
+      move(ev){const o=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.item');hit?.classList.remove('target');hit=o&&o!==item?o:null;hit?.classList.add('target');
+        const[x,y]=toWorld(ev.clientX,ev.clientY);drawLinks(route(box(id),hit?box(hit.dataset.id):{x,y,w:0,h:0},[id,hit?.dataset.id],0))},
+      end(ok,ev,on){document.body.classList.remove('linking');hit?.classList.remove('target');drawLinks();if(ok&&hit)connect(id,hit.dataset.id);else if(!on)toast('Glisse depuis ce point jusqu’au bloc à relier')}})}
+  const row=q('.prow[data-pid] .pl'),editing=e.target.matches('input,textarea')&&document.activeElement===e.target;
+  if(editing&&!row)return;
+  if(row){ /* joueur */
+    const p=person(row.parentElement.dataset.pid),r=row.getBoundingClientRect(),gx=e.clientX-r.left,gy=e.clientY-r.top;let zone=null;
+    /* nom en cours d'édition : on sélectionne le texte, et on déplace dès qu'on sort de la ligne */
+    return track(e,{edge:true,wait:editing&&(ev=>ev.clientY>r.top&&ev.clientY<r.bottom&&ev.clientX>r.left&&ev.clientX<r.right),start(){release();document.body.classList.add('moving','dragp');row.classList.add('source');ghost.style.width=row.offsetWidth+'px';
+        ghost.innerHTML=`<div class="name">${esc(p.name)||'Joueur'}</div>`;ghost.style.display='block'},
+      move(ev){ghost.style.transform=`translate(${ev.clientX-gx}px,${ev.clientY-gy}px) scale(${view.k})`;
+        const z=inside(ev.clientX,ev.clientY)?document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-zone]'):null;
+        if(z!==zone){const hl=(x,on)=>x&&(x.dataset.zone==='main'?x.querySelector('.pl'):x.dataset.zone==='auto'?x.querySelector('.head'):x).classList.toggle('over',on);hl(zone,false);hl(z,true);zone=z}},
+      end(ok,ev,on){if(!on&&!editing&&e.target.closest('.who')){const i=row.querySelector('.field');i.focus({preventScroll:true});i.setSelectionRange(i.value.length,i.value.length)}
+        ghost.style.display='none';document.body.classList.remove('moving','dragp');row.classList.remove('source');world.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
+        if(ok&&inside(ev.clientX,ev.clientY))dropPerson(p,zone,...toWorld(ev.clientX-gx-45*view.k,ev.clientY-gy-4*view.k))}})}
+  if(q('button'))return;
+  if(q('.handle')||(q('.team')&&!q('input'))){ /* bloc */
+    const o=node(item.dataset.id),ox=o.x,oy=o.y,[px,py]=toWorld(e.clientX,e.clientY);
+    return track(e,{edge:true,start(){cancelAnimationFrame(item.settling);release();enDeplacement=o.id;document.body.classList.add('moving');item.classList.add('dragging')},
+      move(ev){const[x,y]=toWorld(ev.clientX,ev.clientY);o.x=ox+x-px;o.y=oy+y-py;item.style.left=o.x+'px';item.style.top=o.y+'px';drawLinks()},
+      end(ok,ev,on){document.body.classList.remove('moving');item.classList.remove('dragging');if(!on)return;enDeplacement=null;
+        const fx=o.x,fy=o.y,a=partage?.connu(o.id)||{x:ox,y:oy};if(ok){o.x=snap(fx);o.y=snap(fy)}else{o.x=a.x;o.y=a.y}save();settle(item.dataset.id,fx,fy)}})}
+  if(item||q('[data-link]'))return;
+  release();cancelAnimationFrame(anim);const ox=view.x,oy=view.y;canvas.classList.add('panning');
+  track(e,{move(ev){view.x=ox+ev.clientX-e.clientX;view.y=oy+ev.clientY-e.clientY;apply()},end(){canvas.classList.remove('panning')}});
+});
+addEventListener('dragstart',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{if(e.target===document.activeElement&&e.target.matches('textarea'))return;e.preventDefault();cancelAnimationFrame(anim);closePop();
+  if(e.ctrlKey||e.metaKey){const r=canvas.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.008),e.clientX-r.left,e.clientY-r.top)}
+  else{view.x-=e.deltaX;view.y-=e.deltaY;apply()}},{passive:false});
+canvas.addEventListener('scroll',()=>{canvas.scrollTop=0;canvas.scrollLeft=0});
+$('#zoom').addEventListener('click',e=>{const z=e.target.dataset.z;if(z==='fit')fit();else if(z)zoom(z==='in'?1.2:1/1.2)});
+
+/* ---------- Clavier ---------- */
+addEventListener('keydown',e=>{const typing=e.target.matches('input,textarea');
+  if(e.key==='Escape'){closePop();if(selected){selected=null;drawLinks()}}
+  if(typing)return;
+  if((e.key==='Delete'||e.key==='Backspace')&&selected&&!world.inert){e.preventDefault();ACT.cut(selected)}});
+
+render();if(fresh){arrange();save();render()}fit(true);
+</script>
+<script src="lib/supabase-2.121.0.js"></script>
+<script src="synchro.js"></script>
+<script src="partage.js"></script>
+<script src="connexion.js"></script>
+</body>
+</html>
