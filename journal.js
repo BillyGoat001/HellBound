@@ -55,7 +55,9 @@ const Journal = (() => {
     /* la plus ancienne action chargée est peut-être coupée en deux : on l'affichera avec la suite */
     if (!complet && !fRoster.value && l.length) { const g = l.reduce((a, b) => a.id < b.id ? a : b).groupe; l = l.filter(x => x.groupe !== g); }
     const nom = nomDe(l);
-    return Recit.regrouper(l).map(e => ({ ...e, cle: e.lignes[0].id, ...Recit.raconter(e.lignes, nom) }));
+    /* une ligne imprévue ne doit pas masquer tout le journal */
+    const raconter = ls => { try { return Recit.raconter(ls, nom); } catch (e) { console.warn('Journal :', e.message); return { texte: 'a fait un changement', detail: '' }; } };
+    return Recit.regrouper(l).map(e => ({ ...e, cle: e.lignes[0].id, ...raconter(e.lignes) }));
   }
 
   async function charger(suite) {

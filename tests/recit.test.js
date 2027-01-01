@@ -27,6 +27,7 @@ dit('a ajouté le poste d’assistant à Phoenix', ['team', 't1', T('Phoenix'), 
 dit('a relié Boss à Phoenix', ['link', 'l', null, { a: 'm1', b: 't1' }]);
 dit('a supprimé le trait entre Boss et un élément supprimé', ['link', 'l', { a: 'm1', b: 'zz' }, null]);
 assert.equal(dit('a supprimé la note « Scrim jeudi »', ['note', 'n', { text: 'Scrim\njeudi', x: 0, y: 0 }, null]).detail, 'Scrim\njeudi');
+dit('a créé le tableau', ['board', 'board', null, { title: 'S1' }]);
 dit('a renommé le tableau en « Saison 2 »', ['board', 'board', { title: 'S1' }, { title: 'Saison 2' }]);
 dit('a changé la fonction de Boss : Manager → (vide)', ['manager', 'm1', { ...T('Boss'), job: 'Manager' }, { ...T('Boss'), job: '' }]);
 dit('a importé un tableau : 2 rosters, 40 joueurs', ...[1, 2].map(i => ['team', 't' + i, null, T('x')]), ...Array.from({ length: 40 }, (_, i) => ['person', 'p' + i, null, P('j', 't1', 'try')]));

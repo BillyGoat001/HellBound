@@ -51,7 +51,11 @@ Supabase ne renvoie les gens, après connexion, que vers les adresses de cette l
 2. **Site URL** : `http://localhost:8090`
 3. **Redirect URLs** : ajoute `http://localhost:8090/**`
 
-C'est l'adresse de test sur ton Mac. Pour l'ouvrir, lance d'abord `python3 -m http.server 8090 --bind 127.0.0.1 --directory ~/Documents/HellBound` dans le Terminal. On ajoutera celle de GitHub Pages à l'étape 6.
+C'est l'adresse de test sur ton Mac. Pour l'ouvrir, lance d'abord `python3 -m http.server 8090 --bind 127.0.0.1 --directory ~/Documents/HellBound` dans le Terminal. 
+
+Pour le site en ligne :
+1. **Site URL** : `https://billygoat001.github.io/HellBound/`
+2. **Redirect URLs** : ajoute `https://billygoat001.github.io/HellBound/**`, et garde l'adresse `localhost` pour tester.
 
 ## 6. T'ajouter comme admin
 1. Dans Discord : Paramètres utilisateur > **Avancés** > active le **Mode développeur**.
@@ -65,7 +69,7 @@ values ('000000000000000000', 'TonPseudo', '#3b6fe0', 'admin');
 
 Garde les apostrophes autour de l'identifiant.
 
-Pour ajouter quelqu'un d'autre, fais pareil avec `'editeur'` à la place de `'admin'`. Pour retirer quelqu'un, son accès est coupé aussitôt :
+Pour ajouter quelqu'un d'autre, demande-lui de se connecter au site : son identifiant s'affiche en haut, il te l'envoie. Fais ensuite pareil avec `'editeur'` à la place de `'admin'`. Pour retirer quelqu'un, son accès est coupé aussitôt :
 
 ```sql
 delete from public.membres where discord_id = '000000000000000000';

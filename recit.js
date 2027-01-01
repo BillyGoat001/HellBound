@@ -88,7 +88,8 @@ const Recit = (() => {
       const { type, action, avant: a, apres: b } = l, k = change(l), n = qui(l);
       if (faits.has(l) && !k.includes('name')) continue;
       if (action === 'creation') {
-        if (type === 'link') dire(`a relié ${nom(b.a)} à ${nom(b.b)}`);
+        if (type === 'board') dire('a créé le tableau');
+        else if (type === 'link') dire(`a relié ${nom(b.a)} à ${nom(b.b)}`);
         else if (type === 'person') dire(`a ajouté ${n}` + (b.zone === 'main' ? ` dans ${lieu(b)}` : b.zone === 'try' ? ` au try-out ${de(nom(b.team))}` : ', sans roster'));
         else if (type === 'note') { dire(b.text.trim() ? `a ajouté une note : « ${court(b.text)} »` : 'a ajouté une note vide'); if (b.text.trim().length > 60) details.push(b.text.trim()); }
         else dire(`a ajouté ${b.name.trim() ? (type === 'team' ? 'le roster ' : 'le manager ') : ''}${n}`);

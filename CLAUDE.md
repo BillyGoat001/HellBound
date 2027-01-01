@@ -51,6 +51,10 @@ Objectif : en faire un site partagé, modifiable à plusieurs en direct. Le plan
 - Installation pas à pas : `docs/GUIDE-SUPABASE.md`. Contrôle sur le vrai projet : `supabase/verifier.sql`.
 - Après toute modification du schéma : `supabase/tests/lancer.sh` (PostgreSQL local temporaire, sans réseau).
 
+## Mise en ligne
+- GitHub Pages, branche `main`, racine : https://billygoat001.github.io/HellBound/. Chaque push met le site à jour.
+- Le site est dans un sous-dossier : toujours des chemins relatifs (`partage.js`, pas `/partage.js`).
+
 ## Journal
 - Lecture seule : les lignes sont créées par la base. `recit.js` les regroupe (une action = une entrée) et les met en phrases, sans affichage ni réseau. Après modification : `node tests/recit.test.js`.
 - L'export CSV du journal est voulu. Il ne concerne que l'historique, pas le tableau.
