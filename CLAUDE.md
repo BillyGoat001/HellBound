@@ -2,7 +2,7 @@
 
 Tableau visuel façon Milanote pour organiser une structure League of Legends : managers, rosters, coachs, try-out.
 Seule dépendance : `lib/supabase-2.121.0.js`, copiée dans le projet.
-Fichiers : `index.html` (tableau), `synchro.js` (synchronisation, sans affichage ni réseau), `partage.js` (relie le tableau à Supabase, import), `connexion.js` (Discord).
+Fichiers : `index.html` (tableau), `synchro.js` (synchronisation, sans affichage ni réseau), `partage.js` (relie le tableau à Supabase, import), `curseurs.js` (curseurs et connectés), `connexion.js` (Discord).
 Deux modes : sur le site, tableau partagé réservé aux membres ; en double-clic (`file://`, constante `LOCAL`), copie locale dans le `localStorage`, sans réseau.
 Objectif : en faire un site partagé, modifiable à plusieurs en direct. Le plan validé est dans `docs/PLAN.md`.
 
@@ -40,8 +40,9 @@ Objectif : en faire un site partagé, modifiable à plusieurs en direct. Le plan
 - Tout texte utilisateur passe par `esc()` avant d'aller dans du HTML.
 
 ## Base de données (`supabase/schema.sql`)
-- À installer dans l'ordre : `schema.sql`, puis `etape-3.sql`.
+- À installer dans l'ordre : `schema.sql`, `etape-3.sql`, puis `etape-4.sql`.
 - Après chaque action, la base annonce le changement sur le canal privé `tableau`. Chaque message porte `avant` et `apres` : s'il en manque un, le site recharge tout.
+- Canal privé `curseurs` : souris et présence, envoyées par les membres, jamais enregistrées. Ne rien y faire passer qui modifie le tableau. Le rythme ralentit avec le nombre de fenêtres (`rythme()`), pour tenir dans l'offre gratuite.
 - Pour tester la connexion : servir le dossier sur `http://localhost:8090` (le port 8000 sert à un autre projet). 
 - Après toute modification de `synchro.js` : `node tests/synchro.test.js` (personnes simulées, messages perdus, coupures).
 - Le site lit par `charger()` et n'écrit que par `appliquer(changements)` : une transaction, un `groupe` dans le journal. Ne pas ouvrir d'écriture directe.

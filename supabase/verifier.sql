@@ -1,4 +1,4 @@
--- Contrôle l'installation de schema.sql et etape-3.sql. Lecture seule : ne modifie rien.
+-- Contrôle l'installation de schema.sql, etape-3.sql et etape-4.sql. Lecture seule : ne modifie rien.
 -- Chaque ligne doit afficher OK.
 with t as (select unnest(array['membres', 'elements', 'journal']) nom)
 select controle, case when bon then 'OK' else 'PROBLÈME' end as resultat from (
@@ -21,6 +21,9 @@ select controle, case when bon then 'OK' else 'PROBLÈME' end as resultat from (
     coalesce(has_function_privilege('authenticated', to_regprocedure('public.charger()'), 'execute')
       and not has_function_privilege('anon', to_regprocedure('public.charger()'), 'execute'), false)
   union all select 10, 'Le temps réel est réservé aux membres (étape 3)',
-    (select count(*) = 1 and bool_and(cmd = 'SELECT' and roles = '{authenticated}' and qual like '%est_membre%')
+    (select count(*) > 0 and bool_and(roles = '{authenticated}' and coalesce(qual, with_check) like '%est_membre%')
      from pg_policies where schemaname = 'realtime' and tablename = 'messages')
+  union all select 11, 'Seuls les curseurs s''envoient depuis le site (étape 4)',
+    (select count(*) = 1 and bool_and(cmd = 'INSERT' and with_check like '%''curseurs''%')
+     from pg_policies where schemaname = 'realtime' and tablename = 'messages' and cmd <> 'SELECT')
 ) c order by n;

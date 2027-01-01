@@ -1,5 +1,5 @@
 #!/bin/bash
-# Teste schema.sql et etape-3.sql sur un PostgreSQL temporaire, effacé à la fin. Aucun accès réseau.
+# Teste schema.sql et les étapes suivantes sur un PostgreSQL temporaire, effacé à la fin. Aucun accès réseau.
 set -euo pipefail
 cd "$(dirname "$0")"
 export LC_ALL=en_US.UTF-8 # sans cela, PostgreSQL ne démarre pas sur macOS
@@ -12,6 +12,7 @@ run() { psql -X -v ON_ERROR_STOP=1 "$@"; }
 run -q -f simulation_supabase.sql
 run -q -f ../schema.sql
 run -q -f ../etape-3.sql
+run -q -f ../etape-4.sql
 run -f acces.sql | grep -v '^$'
 
 echo '--- Échanges simultanés, dans des ordres opposés'
@@ -29,7 +30,7 @@ grep -q 'processed: 500/500' "$T/bench" && echo ' ok  500 échanges à 10 connex
 test "$(run -Atc "select count(distinct data->>'role') from public.elements where id in ('p2','p9')")" = 2 && echo ' ok  chaque poste a toujours un seul joueur'
 echo '--- verifier.sql'
 run -At -f ../verifier.sql | tee "$T/verif"
-test "$(grep -c '|OK$' "$T/verif")" = 10
+test "$(grep -c '|OK$' "$T/verif")" = 11
 # et il doit savoir repérer un problème
 run -q -c 'grant delete on public.journal to authenticated'
 run -At -f ../verifier.sql | grep -q 'directement|PROBLÈME' && echo ' ok  un droit de trop est repéré'

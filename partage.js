@@ -68,9 +68,11 @@ const Partage = (() => {
     });
     sonde = setInterval(() => document.hidden || partage?.sonder(), 30000);
     ecouter();
+    Curseurs.ouvrir(sb, moi);
   }
 
   function fermer(texte) {
+    Curseurs.fermer();
     partage?.fermer(); partage = null; charge = false;
     clearInterval(sonde); clearTimeout(relance);
     if (canal) { const c = canal; canal = null; sb.removeChannel(c); }

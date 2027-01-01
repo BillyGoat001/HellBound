@@ -73,7 +73,7 @@ delete from public.membres where discord_id = '000000000000000000';
 
 ## 7. Vérifier
 1. Dans le **SQL Editor**, colle le contenu de `supabase/verifier.sql`, puis **Run**.
-2. Les lignes 1 à 8 doivent afficher **OK** (les lignes 9 et 10 aussi, une fois `etape-3.sql` installé). Sinon, envoie-moi le résultat et arrête-toi là.
+2. Les lignes 1 à 8 doivent afficher **OK** (les lignes 9 à 11 aussi, une fois `etape-3.sql` et `etape-4.sql` installés). Sinon, envoie-moi le résultat et arrête-toi là.
 
 ## 8. Ce que tu m'envoies
 Clique sur **Connect** en haut du projet et copie :

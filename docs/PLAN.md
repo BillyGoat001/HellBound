@@ -58,6 +58,8 @@ Donc :
 - Ne pas utiliser la présence pour les positions.
 - Isoler l'envoi des curseurs dans un petit module, pour pouvoir changer de service si le quota ne suffit pas.
 
+Choix retenu : un envoi toutes les 250 ms jusqu'à 5 fenêtres, puis 50 ms de plus par fenêtre. Un curseur qui bouge coûte donc au plus 20 messages/s, soit environ 28 h de mouvement cumulé par mois quel que soit le nombre de connectés.
+
 Sources : https://supabase.com/docs/guides/realtime/limits et https://supabase.com/docs/guides/platform/manage-your-usage/realtime-messages
 
 ## Étape 5 : journal

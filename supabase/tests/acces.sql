@@ -71,6 +71,11 @@ select verifie('un membre ne peut pas envoyer de faux message', essai('1', 'inse
 select set_config('realtime.topic', 'autre', false);
 select verifie('un autre canal reste fermé', essai('2', 'select count(*) from realtime.messages'), '0');
 truncate realtime.messages;
+select set_config('realtime.topic', 'curseurs', false);
+select verifie('un membre envoie son ' || e, essai('2', format('insert into realtime.messages (topic, extension) values (''curseurs'', %L) returning topic', e)), 'curseurs') from unnest(array['broadcast','presence']) e;
+select verifie(q || ' n''envoie pas de curseur', essai(q, 'insert into realtime.messages (topic) values (''curseurs'')'), '42501') from unnest(array['anon','3','4']) q;
+select verifie(q || ' ne voit pas les curseurs', essai(q, 'select count(*) from realtime.messages'), '0') from unnest(array['anon','3','4']) q;
+truncate realtime.messages;
 
 \echo '--- Tableau'
 select verifie('créer rosters, joueurs, manager, traits', agir('2', '[
